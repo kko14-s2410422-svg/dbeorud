@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>이중 진자 시뮬레이터</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=Space+Mono:wght@400;700&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --panel: #111118;
+    --border: #1e1e2e;
+    --accent1: #00e5ff;
+    --accent2: #ff6b6b;
+    --accent3: #a8ff78;
+    --text: #e0e0f0;
+    --muted: #6060a0;
+    --glow1: rgba(0,229,255,0.15);
+    --glow2: rgba(255,107,107,0.15);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  header {
+    position: relative;
+    z-index: 10;
+    padding: 20px 32px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    background: rgba(10,10,15,0.8);
+    backdrop-filter: blur(10px);
+  }
+
+  header h1 {
+    font-family: 'Space Mono', monospace;
+    font-size: 1.4rem;
+    letter-spacing: 0.05em;
+    color: var(--accent1);
+    text-shadow: 0 0 20px var(--accent1);
+  }
+
+  header span {
+    font-size: 0.75rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .main {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 0;
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* ===== SIDE PANEL ===== */
+  .panel {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    padding: 24px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    overflow-y: auto;
+  }
+
+  .section-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .control-item {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .control-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.82rem;
+  }
+
+  .control-label span:first-child {
+    color: var(--text);
+  }
+
+  .value-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: var(--border);
+    color: var(--accent1);
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--border);
+    outline: none;
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--accent1);
+    box-shadow: 0 0 8px var(--accent1);
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover {
+    transform: scale(1.3);
+  }
+  input[type=range].red::-webkit-slider-thumb {
+    background: var(--accent2);
+    box-shadow: 0 0 8px var(--accent2);
+  }
+
+  .btn-group {
+    display: flex;
+    gap: 8px;
+  }
+
+  button {
+    flex: 1;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.02em;
+  }
+
+  button:hover {
+    border-color: var(--accent1);
+    color: var(--accent1);
+    box-shadow: 0 0 12px var(--glow1);
+  }
+
+  button.primary {
+    background: rgba(0,229,255,0.1);
+    border-color: var(--accent1);
+    color: var(--accent1);
+  }
+
+  button.danger {
+    border-color: var(--accent2);
+    color: var(--accent2);
+  }
+  button.danger:hover {
+    background: rgba(255,107,107,0.1);
+    box-shadow: 0 0 12px var(--glow2);
+  }
+
+  /* Stats */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .stat-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+
+  .stat-card .stat-label {
+    font-size: 0.68rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 4px;
+  }
+
+  .stat-card .stat-val {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+    color: var(--accent3);
+  }
+
+  .color-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 6px;
+  }
+
+  /* ===== CANVAS AREA ===== */
+  .canvas-area {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    gap: 0;
+    overflow: hidden;
+  }
+
+  .sim-container {
+    position: relative;
+    overflow: hidden;
+    background: radial-gradient(ellipse at center, #0d0d1a 0%, var(--bg) 70%);
+  }
+
+  #simCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Graph area */
+  .graph-area {
+    height: 160px;
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+  }
+
+  .graph-wrap {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .graph-wrap:first-child {
+    border-right: 1px solid var(--border);
+  }
+
+  .graph-label {
+    position: absolute;
+    top: 8px;
+    left: 12px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    z-index: 5;
+  }
+
+  #graphCanvas1, #graphCanvas2 {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Tooltip overlay */
+  .overlay-info {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--muted);
+    text-align: right;
+    line-height: 1.6;
+  }
+
+  .chaos-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 0.65rem;
+    font-family: 'Space Mono', monospace;
+    letter-spacing: 0.1em;
+    border: 1px solid;
+    margin-top: 4px;
+  }
+
+  .chaos-badge.low { color: var(--accent3); border-color: var(--accent3); }
+  .chaos-badge.mid { color: #ffb347; border-color: #ffb347; }
+  .chaos-badge.high { color: var(--accent2); border-color: var(--accent2); animation: pulse 1s infinite; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  /* Toggle trail */
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.82rem;
+  }
+
+  .toggle {
+    position: relative;
+    width: 40px;
+    height: 22px;
+    cursor: pointer;
+  }
+  .toggle input { display: none; }
+  .toggle-track {
+    position: absolute;
+    inset: 0;
+    border-radius: 11px;
+    background: var(--border);
+    transition: background 0.2s;
+  }
+  .toggle input:checked ~ .toggle-track { background: var(--accent1); }
+  .toggle-thumb {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.2s;
+  }
+  .toggle input:checked ~ .toggle-thumb { transform: translateX(18px); }
+
+  @media (max-width: 768px) {
+    .main { grid-template-columns: 1fr; }
+    .panel { border-right: none; border-bottom: 1px solid var(--border); }
+    .graph-area { height: 120px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⊛ DOUBLE PENDULUM</h1>
+  <span>이중 진자 시뮬레이터 — 카오스 역학</span>
+</header>
+
+<div class="main">
+
+  <!-- ===== SIDE PANEL ===== -->
+  <aside class="panel">
+
+    <!-- Controls -->
+    <div>
+      <div class="section-title">진자 설정</div>
+      <div class="control-group">
+        <div class="control-item">
+          <div class="control-label">
+            <span><span class="color-dot" style="background:var(--accent1)"></span>줄 1 길이</span>
+            <span class="value-badge" id="l1Val">150 px</span>
+          </div>
+          <input type="range" id="l1" min="60" max="220" value="150" step="1">
+        </div>
+        <div class="control-item">
+          <div class="control-label">
+            <span><span class="color-dot" style="background:var(--accent2)"></span>줄 2 길이</span>
+            <span class="value-badge" id="l2Val">150 px</span>
+          </div>
+          <input type="range" class="red" id="l2" min="60" max="220" value="150" step="1">
+        </div>
+        <div class="control-item">
+          <div class="control-label">
+            <span>초기 각도 θ₁</span>
+            <span class="value-badge" id="a1Val">90°</span>
+          </div>
+          <input type="range" id="a1" min="-180" max="180" value="90" step="1">
+        </div>
+        <div class="control-item">
+          <div class="control-label">
+            <span>초기 각도 θ₂</span>
+            <span class="value-badge" id="a2Val">90°</span>
+          </div>
+          <input type="range" id="a2" min="-180" max="180" value="90" step="1">
+        </div>
+      </div>
+    </div>
+
+    <!-- Physics -->
+    <div>
+      <div class="section-title">물리 파라미터</div>
+      <div class="control-group">
+        <div class="control-item">
+          <div class="control-label">
+            <span>질량 m₁</span>
+            <span class="value-badge" id="m1Val">10 kg</span>
+          </div>
+          <input type="range" id="m1" min="1" max="30" value="10" step="1">
+        </div>
+        <div class="control-item">
+          <div class="control-label">
+            <span>질량 m₂</span>
+            <span class="value-badge" id="m2Val">10 kg</span>
+          </div>
+          <input type="range" id="m2" min="1" max="30" value="10" step="1">
+        </div>
+        <div class="control-item">
+          <div class="control-label">
+            <span>중력 가속도 g</span>
+            <span class="value-badge" id="gVal">9.8 m/s²</span>
+          </div>
+          <input type="range" id="grav" min="1" max="30" value="9.8" step="0.1">
+        </div>
+        <div class="control-item">
+          <div class="control-label">
+            <span>시뮬레이션 속도</span>
+            <span class="value-badge" id="speedVal">1.0×</span>
+          </div>
+          <input type="range" id="simSpeed" min="0.1" max="3" value="1" step="0.1">
+        </div>
+      </div>
+    </div>
+
+    <!-- Options -->
+    <div>
+      <div class="section-title">표시 옵션</div>
+      <div class="control-group">
+        <div class="toggle-row">
+          <span>궤적 표시</span>
+          <label class="toggle">
+            <input type="checkbox" id="showTrail" checked>
+            <div class="toggle-track"></div>
+            <div class="toggle-thumb"></div>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <span>에너지 그래프</span>
+          <label class="toggle">
+            <input type="checkbox" id="showEnergy" checked>
+            <div class="toggle-track"></div>
+            <div class="toggle-thumb"></div>
+          </label>
+        </div>
+        <div class="control-item">
+          <div class="control-label">
+            <span>궤적 길이</span>
+            <span class="value-badge" id="trailVal">300</span>
+          </div>
+          <input type="range" id="trailLen" min="50" max="1000" value="300" step="10">
+        </div>
+      </div>
+    </div>
+
+    <!-- Buttons -->
+    <div>
+      <div class="section-title">제어</div>
+      <div class="btn-group" style="margin-bottom:8px">
+        <button class="primary" id="btnPlay">⏸ 일시정지</button>
+        <button id="btnReset">↺ 초기화</button>
+      </div>
+      <div class="btn-group">
+        <button class="danger" id="btnClear">✕ 궤적 삭제</button>
+        <button id="btnRandom">🎲 랜덤</button>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div>
+      <div class="section-title">실시간 데이터</div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">각도 θ₁</div>
+          <div class="stat-val" id="statA1">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">각도 θ₂</div>
+          <div class="stat-val" id="statA2">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">운동에너지</div>
+          <div class="stat-val" id="statKE">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">퍼텐셜에너지</div>
+          <div class="stat-val" id="statPE">—</div>
+        </div>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ===== MAIN AREA ===== -->
+  <div class="canvas-area">
+    <div class="sim-container" id="simContainer">
+      <canvas id="simCanvas"></canvas>
+      <div class="overlay-info">
+        <div id="timeDisp">t = 0.00 s</div>
+        <div id="chaosBadge" class="chaos-badge low">STABLE</div>
+      </div>
+    </div>
+
+    <div class="graph-area">
+      <div class="graph-wrap">
+        <div class="graph-label" style="color:var(--accent1)">각도 θ₁, θ₂ (rad)</div>
+        <canvas id="graphCanvas1"></canvas>
+      </div>
+      <div class="graph-wrap">
+        <div class="graph-label" style="color:var(--accent3)">에너지 (J)</div>
+        <canvas id="graphCanvas2"></canvas>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ============================
+//  DOUBLE PENDULUM SIMULATION
+// ============================
+
+const simCanvas = document.getElementById('simCanvas');
+const ctx = simCanvas.getContext('2d');
+const g1 = document.getElementById('graphCanvas1');
+const g2 = document.getElementById('graphCanvas2');
+const gCtx1 = g1.getContext('2d');
+const gCtx2 = g2.getContext('2d');
+
+// State
+let state = {
+  theta1: Math.PI/2,
+  theta2: Math.PI/2,
+  omega1: 0,
+  omega2: 0,
+};
+
+let params = {
+  L1: 150, L2: 150,
+  m1: 10,  m2: 10,
+  g: 9.8,
+  dt: 0.016,
+  speed: 1.0,
+};
+
+let trail = [];
+let trailMaxLen = 300;
+let showTrail = true;
+let showEnergy = true;
+let running = true;
+let time = 0;
+
+const graphLen = 300;
+let graphData = {
+  theta1: [], theta2: [],
+  ke: [], pe: [], te: []
+};
+
+// ===== RESIZE =====
+function resize() {
+  const c = simCanvas.parentElement;
+  simCanvas.width = c.clientWidth;
+  simCanvas.height = c.clientHeight;
+  g1.width = g1.parentElement.clientWidth;
+  g1.height = g1.parentElement.clientHeight;
+  g2.width = g2.parentElement.clientWidth;
+  g2.height = g2.parentElement.clientHeight;
+}
+window.addEventListener('resize', resize);
+setTimeout(resize, 50);
+
+// ===== PHYSICS: Runge-Kutta 4 =====
+function derivatives(th1, th2, om1, om2) {
+  const { L1, L2, m1, m2, g } = params;
+  const d = th1 - th2;
+  const den = 2*m1 + m2 - m2*Math.cos(2*d);
+
+  const dth1 = om1;
+  const dth2 = om2;
+
+  const dom1 = (
+    -g*(2*m1+m2)*Math.sin(th1)
+    - m2*g*Math.sin(th1-2*th2)
+    - 2*Math.sin(d)*m2*(om2*om2*L2 + om1*om1*L1*Math.cos(d))
+  ) / (L1 * den);
+
+  const dom2 = (
+    2*Math.sin(d)*(
+      om1*om1*L1*(m1+m2)
+      + g*(m1+m2)*Math.cos(th1)
+      + om2*om2*L2*m2*Math.cos(d)
+    )
+  ) / (L2 * den);
+
+  return [dth1, dth2, dom1, dom2];
+}
+
+function rk4Step(th1, th2, om1, om2, dt) {
+  const [k1a,k1b,k1c,k1d] = derivatives(th1,th2,om1,om2);
+  const [k2a,k2b,k2c,k2d] = derivatives(
+    th1+k1a*dt/2, th2+k1b*dt/2, om1+k1c*dt/2, om2+k1d*dt/2);
+  const [k3a,k3b,k3c,k3d] = derivatives(
+    th1+k2a*dt/2, th2+k2b*dt/2, om1+k2c*dt/2, om2+k2d*dt/2);
+  const [k4a,k4b,k4c,k4d] = derivatives(
+    th1+k3a*dt, th2+k3b*dt, om1+k3c*dt, om2+k3d*dt);
+
+  return [
+    th1 + dt*(k1a+2*k2a+2*k3a+k4a)/6,
+    th2 + dt*(k1b+2*k2b+2*k3b+k4b)/6,
+    om1 + dt*(k1c+2*k2c+2*k3c+k4c)/6,
+    om2 + dt*(k1d+2*k2d+2*k3d+k4d)/6,
+  ];
+}
+
+function computeEnergy(th1, th2, om1, om2) {
+  const { L1, L2, m1, m2, g } = params;
+  const x1 =  L1*Math.sin(th1);
+  const y1 = -L1*Math.cos(th1);
+  const x2 = x1 + L2*Math.sin(th2);
+  const y2 = y1 - L2*Math.cos(th2);
+
+  const vx1 =  L1*om1*Math.cos(th1);
+  const vy1 =  L1*om1*Math.sin(th1);
+  const vx2 = vx1 + L2*om2*Math.cos(th2);
+  const vy2 = vy1 + L2*om2*Math.sin(th2);
+
+  const ke = 0.5*m1*(vx1**2+vy1**2) + 0.5*m2*(vx2**2+vy2**2);
+  const pe = m1*g*y1 + m2*g*y2; // relative, origin at pivot
+
+  return { ke, pe, te: ke+pe };
+}
+
+// ===== DRAW SIMULATION =====
+function drawSim() {
+  const W = simCanvas.width, H = simCanvas.height;
+  const cx = W/2, cy = H * 0.35;
+  const { L1, L2 } = params;
+  const { theta1, theta2 } = state;
+
+  ctx.clearRect(0,0,W,H);
+
+  // subtle vignette
+  const vg = ctx.createRadialGradient(cx,cy,50,cx,cy,Math.max(W,H)*0.7);
+  vg.addColorStop(0,'rgba(13,13,26,0)');
+  vg.addColorStop(1,'rgba(5,5,10,0.6)');
+  ctx.fillStyle = vg;
+  ctx.fillRect(0,0,W,H);
+
+  // Positions
+  const x1 = cx + L1*Math.sin(theta1);
+  const y1 = cy + L1*Math.cos(theta1);
+  const x2 = x1 + L2*Math.sin(theta2);
+  const y2 = y1 + L2*Math.cos(theta2);
+
+  // Trail
+  if(showTrail && trail.length > 1) {
+    for(let i=1; i<trail.length; i++) {
+      const alpha = i/trail.length;
+      const r = Math.round(255*alpha * 0.9);
+      const g_ = Math.round(107*alpha);
+      const b_ = Math.round(107*alpha);
+      ctx.beginPath();
+      ctx.moveTo(trail[i-1][0], trail[i-1][1]);
+      ctx.lineTo(trail[i][0], trail[i][1]);
+      ctx.strokeStyle = `rgba(${r},${g_},${b_},${alpha*0.9})`;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+  }
+
+  // Pivot glow
+  const pg = ctx.createRadialGradient(cx,cy,0,cx,cy,16);
+  pg.addColorStop(0,'rgba(0,229,255,0.4)');
+  pg.addColorStop(1,'rgba(0,229,255,0)');
+  ctx.fillStyle = pg;
+  ctx.beginPath(); ctx.arc(cx,cy,16,0,Math.PI*2); ctx.fill();
+
+  // Rod 1
+  ctx.beginPath();
+  ctx.moveTo(cx,cy); ctx.lineTo(x1,y1);
+  ctx.strokeStyle = 'rgba(0,229,255,0.7)';
+  ctx.lineWidth = 2.5;
+  ctx.shadowColor = '#00e5ff';
+  ctx.shadowBlur = 8;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // Rod 2
+  ctx.beginPath();
+  ctx.moveTo(x1,y1); ctx.lineTo(x2,y2);
+  ctx.strokeStyle = 'rgba(255,107,107,0.7)';
+  ctx.lineWidth = 2.5;
+  ctx.shadowColor = '#ff6b6b';
+  ctx.shadowBlur = 8;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // Pivot point
+  ctx.beginPath(); ctx.arc(cx,cy,5,0,Math.PI*2);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+
+  // Bob 1 glow
+  const bg1 = ctx.createRadialGradient(x1,y1,0,x1,y1,20);
+  bg1.addColorStop(0,'rgba(0,229,255,0.3)');
+  bg1.addColorStop(1,'rgba(0,229,255,0)');
+  ctx.fillStyle = bg1;
+  ctx.beginPath(); ctx.arc(x1,y1,20,0,Math.PI*2); ctx.fill();
+
+  // Bob 1
+  ctx.beginPath(); ctx.arc(x1,y1,Math.max(5, params.m1/2.5),0,Math.PI*2);
+  const m1g = ctx.createRadialGradient(x1-3,y1-3,1,x1,y1,Math.max(5,params.m1/2.5));
+  m1g.addColorStop(0,'#80f4ff'); m1g.addColorStop(1,'#007799');
+  ctx.fillStyle = m1g;
+  ctx.shadowColor = '#00e5ff'; ctx.shadowBlur = 15;
+  ctx.fill(); ctx.shadowBlur = 0;
+
+  // Bob 2 glow
+  const bg2 = ctx.createRadialGradient(x2,y2,0,x2,y2,20);
+  bg2.addColorStop(0,'rgba(255,107,107,0.3)');
+  bg2.addColorStop(1,'rgba(255,107,107,0)');
+  ctx.fillStyle = bg2;
+  ctx.beginPath(); ctx.arc(x2,y2,20,0,Math.PI*2); ctx.fill();
+
+  // Bob 2
+  ctx.beginPath(); ctx.arc(x2,y2,Math.max(5, params.m2/2.5),0,Math.PI*2);
+  const m2g = ctx.createRadialGradient(x2-3,y2-3,1,x2,y2,Math.max(5,params.m2/2.5));
+  m2g.addColorStop(0,'#ffaaaa'); m2g.addColorStop(1,'#992200');
+  ctx.fillStyle = m2g;
+  ctx.shadowColor = '#ff6b6b'; ctx.shadowBlur = 15;
+  ctx.fill(); ctx.shadowBlur = 0;
+}
+
+// ===== DRAW GRAPHS =====
+function drawGraph1() {
+  const W = g1.width, H = g1.height;
+  gCtx1.clearRect(0,0,W,H);
+  gCtx1.fillStyle = '#0e0e18';
+  gCtx1.fillRect(0,0,W,H);
+
+  const d1 = graphData.theta1;
+  const d2 = graphData.theta2;
+  if(d1.length < 2) return;
+
+  // Grid
+  gCtx1.strokeStyle = 'rgba(255,255,255,0.04)';
+  gCtx1.lineWidth = 1;
+  for(let i=1;i<4;i++) {
+    const y = H*i/4;
+    gCtx1.beginPath(); gCtx1.moveTo(0,y); gCtx1.lineTo(W,y); gCtx1.stroke();
+  }
+
+  function drawLine(data, color) {
+    const mn = Math.min(...data), mx = Math.max(...data);
+    const range = mx-mn || 1;
+    gCtx1.beginPath();
+    gCtx1.strokeStyle = color;
+    gCtx1.lineWidth = 1.5;
+    for(let i=0;i<data.length;i++) {
+      const x = W*i/(graphLen-1);
+      const y = H - H*(data[i]-mn)/range*0.8 - H*0.1;
+      i===0 ? gCtx1.moveTo(x,y) : gCtx1.lineTo(x,y);
+    }
+    gCtx1.stroke();
+  }
+
+  drawLine(d1, '#00e5ff');
+  drawLine(d2, '#ff6b6b');
+
+  // Legend
+  gCtx1.font = '10px Space Mono, monospace';
+  gCtx1.fillStyle = '#00e5ff'; gCtx1.fillText('θ₁', W-40, H-14);
+  gCtx1.fillStyle = '#ff6b6b'; gCtx1.fillText('θ₂', W-20, H-14);
+}
+
+function drawGraph2() {
+  const W = g2.width, H = g2.height;
+  gCtx2.clearRect(0,0,W,H);
+  gCtx2.fillStyle = '#0e0e18';
+  gCtx2.fillRect(0,0,W,H);
+
+  if(!showEnergy || graphData.ke.length < 2) return;
+
+  gCtx2.strokeStyle = 'rgba(255,255,255,0.04)';
+  gCtx2.lineWidth = 1;
+  for(let i=1;i<4;i++) {
+    const y = H*i/4;
+    gCtx2.beginPath(); gCtx2.moveTo(0,y); gCtx2.lineTo(W,y); gCtx2.stroke();
+  }
+
+  const all = [...graphData.ke, ...graphData.pe];
+  const mn = Math.min(...all), mx = Math.max(...all);
+  const range = mx-mn || 1;
+
+  function drawLine(data, color, dash=[]) {
+    gCtx2.beginPath();
+    gCtx2.setLineDash(dash);
+    gCtx2.strokeStyle = color;
+    gCtx2.lineWidth = 1.5;
+    for(let i=0;i<data.length;i++) {
+      const x = W*i/(graphLen-1);
+      const y = H - H*(data[i]-mn)/range*0.8 - H*0.1;
+      i===0 ? gCtx2.moveTo(x,y) : gCtx2.lineTo(x,y);
+    }
+    gCtx2.stroke();
+    gCtx2.setLineDash([]);
+  }
+
+  drawLine(graphData.ke, '#a8ff78');
+  drawLine(graphData.pe, '#ff6b6b', [4,3]);
+  drawLine(graphData.te, 'rgba(255,255,255,0.4)', [2,6]);
+
+  gCtx2.font = '10px Space Mono, monospace';
+  gCtx2.fillStyle = '#a8ff78'; gCtx2.fillText('KE', W-60, H-14);
+  gCtx2.fillStyle = '#ff6b6b'; gCtx2.fillText('PE', W-40, H-14);
+  gCtx2.fillStyle = 'rgba(255,255,255,0.6)'; gCtx2.fillText('TE', W-20, H-14);
+}
+
+// ===== CHAOS INDICATOR =====
+let prevTheta2 = 0;
+let chaosScore = 0;
+const chaosEl = document.getElementById('chaosBadge');
+
+function updateChaos() {
+  const delta = Math.abs(state.theta2 - prevTheta2) / params.dt;
+  prevTheta2 = state.theta2;
+  chaosScore = chaosScore*0.97 + delta*0.03;
+  if(chaosScore < 3) {
+    chaosEl.className='chaos-badge low'; chaosEl.textContent='STABLE';
+  } else if(chaosScore < 10) {
+    chaosEl.className='chaos-badge mid'; chaosEl.textContent='TURBULENT';
+  } else {
+    chaosEl.className='chaos-badge high'; chaosEl.textContent='CHAOTIC';
+  }
+}
+
+// ===== STATS UPDATE =====
+function updateStats(ke, pe) {
+  document.getElementById('statA1').textContent =
+    (state.theta1 * 180/Math.PI).toFixed(1) + '°';
+  document.getElementById('statA2').textContent =
+    (state.theta2 * 180/Math.PI).toFixed(1) + '°';
+  document.getElementById('statKE').textContent = ke.toFixed(1) + ' J';
+  document.getElementById('statPE').textContent = pe.toFixed(1) + ' J';
+  document.getElementById('timeDisp').textContent = 'T = ' + time.toFixed(2) + ' s';
+}
+
+// ===== MAIN LOOP =====
+let lastTime = null;
+function animate(ts) {
+  if(!lastTime) lastTime = ts;
+  const elapsed = (ts - lastTime) / 1000;
+  lastTime = ts;
+
+  if(running) {
+    const steps = Math.round(params.speed * 3);
+    const dt = params.dt * params.speed / steps;
+    for(let i=0;i<steps;i++) {
+      const [th1,th2,om1,om2] = rk4Step(
+        state.theta1, state.theta2,
+        state.omega1, state.omega2, dt
+      );
+      state.theta1 = th1; state.theta2 = th2;
+      state.omega1 = om1; state.omega2 = om2;
+    }
+    time += elapsed * params.speed;
+
+    // Compute bob 2 position for trail
+    const cx = simCanvas.width/2, cy = simCanvas.height*0.35;
+    const x1 = cx + params.L1*Math.sin(state.theta1);
+    const y1 = cy + params.L1*Math.cos(state.theta1);
+    const x2 = x1 + params.L2*Math.sin(state.theta2);
+    const y2 = y1 + params.L2*Math.cos(state.theta2);
+    trail.push([x2,y2]);
+    if(trail.length > trailMaxLen) trail.shift();
+
+    // Graph data
+    const { ke, pe, te } = computeEnergy(state.theta1, state.theta2, state.omega1, state.omega2);
+    graphData.theta1.push(state.theta1);
+    graphData.theta2.push(state.theta2);
+    graphData.ke.push(ke); graphData.pe.push(pe); graphData.te.push(te);
+    for(const k of ['theta1','theta2','ke','pe','te'])
+      if(graphData[k].length > graphLen) graphData[k].shift();
+
+    updateStats(ke, pe);
+    updateChaos();
+  }
+
+  drawSim();
+  drawGraph1();
+  drawGraph2();
+  requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+
+// ===== UI BINDINGS =====
+function bindSlider(id, labelId, unit, key, factor=1) {
+  const el = document.getElementById(id);
+  const lbl = document.getElementById(labelId);
+  el.addEventListener('input', () => {
+    const v = parseFloat(el.value);
+    params[key] = v * factor;
+    lbl.textContent = v + ' ' + unit;
+  });
+  lbl.textContent = el.value + ' ' + unit;
+}
+
+bindSlider('l1','l1Val','px','L1');
+bindSlider('l2','l2Val','px','L2');
+bindSlider('m1','m1Val','kg','m1');
+bindSlider('m2','m2Val','kg','m2');
+bindSlider('grav','gVal','m/s²','g');
+bindSlider('simSpeed','speedVal','×','speed');
+
+// Angle sliders (initial angles — reset on change)
+function bindAngle(id, labelId, key) {
+  const el = document.getElementById(id);
+  const lbl = document.getElementById(labelId);
+  el.addEventListener('input', () => {
+    const deg = parseInt(el.value);
+    lbl.textContent = deg + '°';
+  });
+}
+bindAngle('a1','a1Val','theta1');
+bindAngle('a2','a2Val','theta2');
+
+document.getElementById('trailLen').addEventListener('input', function() {
+  trailMaxLen = parseInt(this.value);
+  document.getElementById('trailVal').textContent = this.value;
+});
+
+document.getElementById('showTrail').addEventListener('change', function() {
+  showTrail = this.checked;
+});
+document.getElementById('showEnergy').addEventListener('change', function() {
+  showEnergy = this.checked;
+});
+
+document.getElementById('btnPlay').addEventListener('click', function() {
+  running = !running;
+  this.textContent = running ? '⏸ 일시정지' : '▶ 재개';
+  this.className = running ? 'primary' : '';
+});
+
+function resetSim() {
+  const a1 = parseInt(document.getElementById('a1').value) * Math.PI / 180;
+  const a2 = parseInt(document.getElementById('a2').value) * Math.PI / 180;
+  state = { theta1: a1, theta2: a2, omega1: 0, omega2: 0 };
+  trail = [];
+  time = 0;
+  for(const k in graphData) graphData[k] = [];
+  chaosScore = 0;
+}
+
+document.getElementById('btnReset').addEventListener('click', resetSim);
+document.getElementById('btnClear').addEventListener('click', () => { trail = []; });
+
+document.getElementById('btnRandom').addEventListener('click', () => {
+  const rand = (min,max) => min + Math.random()*(max-min);
+  document.getElementById('a1').value = Math.round(rand(-160,160));
+  document.getElementById('a2').value = Math.round(rand(-160,160));
+  document.getElementById('l1').value = Math.round(rand(80,200));
+  document.getElementById('l2').value = Math.round(rand(80,200));
+  document.getElementById('m1').value = Math.round(rand(2,25));
+  document.getElementById('m2').value = Math.round(rand(2,25));
+
+  document.getElementById('a1Val').textContent = document.getElementById('a1').value + '°';
+  document.getElementById('a2Val').textContent = document.getElementById('a2').value + '°';
+  document.getElementById('l1Val').textContent = document.getElementById('l1').value + ' px';
+  document.getElementById('l2Val').textContent = document.getElementById('l2').value + ' px';
+  document.getElementById('m1Val').textContent = document.getElementById('m1').value + ' kg';
+  document.getElementById('m2Val').textContent = document.getElementById('m2').value + ' kg';
+
+  params.L1 = parseFloat(document.getElementById('l1').value);
+  params.L2 = parseFloat(document.getElementById('l2').value);
+  params.m1 = parseFloat(document.getElementById('m1').value);
+  params.m2 = parseFloat(document.getElementById('m2').value);
+  resetSim();
+});
+</script>
+</body>
+</html>
